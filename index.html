@@ -449,16 +449,16 @@
         setTimeout(() => p.remove(), 3500);
       }
     }
-    async function react(heart) {
+    async function react(heart, tell) {
       const day = key(selected), reply = $("reply").value.trim();
       const { error } = await db.from("reactions").upsert({ owner: partner, day, from_email: me, heart, reply }, { onConflict: "owner,day,from_email" });
       if (error) return alert(error.message);
-      notify("react");
+      if (tell) notify("react");
       await load();
     }
     const mineNow = () => reacts.find(x => x.owner === partner && x.day === key(selected) && x.from_email === me);
-    $("heart").onclick = () => react(!mineNow()?.heart);
-    $("send").onclick = async () => { await react(!!mineNow()?.heart); $("send").textContent = "Sent ✓"; setTimeout(() => $("send").textContent = "Send reply", 2000); };
+    $("heart").onclick = () => { const on = !mineNow()?.heart; react(on, on); };
+    $("send").onclick = async () => { await react(!!mineNow()?.heart, !!$("reply").value.trim()); $("send").textContent = "Sent ✓"; setTimeout(() => $("send").textContent = "Send reply", 2000); };
     $("meTab").onclick = () => { who = me; draw(); };
     $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
     $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
