@@ -129,6 +129,12 @@
     #reply { height: 70px; }
     .petal { position: fixed; top: -30px; z-index: 20; font-size: 1.6rem; pointer-events: none; animation: fall 2.4s ease-in forwards; }
     @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+
+    .item { background: var(--soft); padding: 12px 14px; border-radius: 18px; overflow-wrap: anywhere; }
+    .item button { padding: 6px 12px; font-size: .8rem; background-color: var(--card); }
+    #prayers, #verses, [data-page="today"] #review, [data-page="partner"] #review, [data-page="partner"] #memory, [data-page="calendar"] #memory { display: none; }
+    [data-page="prayer"] #prayers, [data-page="prayer"] #verses { display: block; }
+    [data-page="prayer"] .hero, [data-page="prayer"] #link, [data-page="prayer"] #mine, [data-page="prayer"] #mybar, [data-page="prayer"] #memory, [data-page="prayer"] #review { display: none; }
   </style>
 </head>
 <body>
@@ -169,6 +175,7 @@
     <div id="mine">
       <div class="card">
         <h3 id="date"></h3>
+        <input id="verse" placeholder="Favorite verse (optional), e.g. John 3:16">
         <textarea id="response" placeholder="Write a response (optional)"></textarea>
         <button id="done" class="wide accent">Done</button>
         <p id="status"></p>
@@ -207,11 +214,21 @@
       </div>
     </div>
 
+    <div class="card" id="memory" hidden></div>
+    <div class="card" id="review"></div>
+    <div class="card" id="prayers">
+      <h3>Prayer requests 🙏</h3>
+      <input id="prayer" placeholder="What can we pray for?">
+      <button id="addPrayer" class="wide accent">Add</button>
+      <div id="prayerList"></div>
+    </div>
+    <div class="card" id="verses"><h3>Our verses 📖</h3><div id="verseList"></div></div>
     <div class="card" id="mybar"><b id="solo"></b><progress id="soloBar"></progress></div>
 
     <nav>
       <button data-go="today" class="active"><b>🌱</b>Today</button>
       <button data-go="calendar"><b>🗓️</b>Calendar</button>
+      <button data-go="prayer"><b>🙏</b>Prayer</button>
       <button data-go="partner"><b>💛</b><span id="navPartner">Partner</span></button>
       <button data-go="settings"><b>⚙️</b>Settings</button>
     </nav>
@@ -227,8 +244,10 @@
       "sb_publishable_nTuIJC1ZC0aur36z01ctJg_mrniwzQj"
     );
     let me, partner, who;          // emails
-    let names = {}, notes = {};    // notes[email][day]
-    let shown = "", shownReply = "", reacts = [];                // which day is in the text box
+    let names = {}, notes = {};
+      verses = {};
+      rows.forEach(r => (verses[r.email] ??= {})[r.day] = r.verse || "");    // notes[email][day]
+    let shown = "", shownReply = "", reacts = [], verses = {}, prayers = [];                // which day is in the text box
     const key = d => d.toLocaleDateString("en-CA"); // 2026-12-31
     const today = new Date(new Date().toDateString());
     let selected = today;
@@ -236,6 +255,70 @@
     const isDone = d => notes[who]?.[key(d)] !== undefined;
 
     let start = today;
+
+    function row(box, text, cls) {
+      const el = document.createElement("p");
+      el.className = cls || "item";
+      el.textContent = text;
+      box.append(el);
+      return el;
+    }
+    function extras(y, days, both) {
+      // A month ago
+      const past = new Date(today);
+      past.setDate(past.getDate() - 30);
+      const mem = $("memory");
+      mem.textContent = "";
+      for (const email of [me, partner]) {
+        const note = notes[email]?.[key(past)];
+        if (note) row(mem, `${names[email]}: ${note}`);
+      }
+      mem.hidden = !mem.children.length;
+      if (!mem.hidden) mem.prepend(row(mem, "30 days ago you wrote… 💭"));
+
+      // Year so far
+      let run = 0, best = 0, total = 0;
+      for (let n = 1; n <= days; n++) {
+        run = both(new Date(y, 0, n)) ? run + 1 : 0;
+        if (run) total++;
+        best = Math.max(best, run);
+      }
+      const hearts = reacts.filter(r => r.heart && r.day.startsWith(String(y))).length;
+      const review = $("review");
+      review.textContent = "";
+      row(review, `✨ Our ${y}`);
+      row(review, `${total} days together · longest streak ${best} · ${hearts} hearts`);
+
+      // Verses
+      const list = Object.entries(verses).flatMap(([email, v]) => Object.entries(v).filter(x => x[1]).map(([day, verse]) => ({ day, verse, email })))
+        .sort((a, b) => b.day.localeCompare(a.day));
+      $("verseList").textContent = list.length ? "" : "Saved verses will show here.";
+      list.forEach(v => row($("verseList"), `${v.verse} · ${names[v.email]}, ${v.day}`));
+
+      // Prayers
+      $("prayerList").textContent = "";
+      prayers.forEach(p => {
+        const el = row($("prayerList"), `${p.answered ? "✅ " : ""}${p.text} · ${names[p.email]} `);
+        const b = document.createElement("button");
+        b.textContent = p.answered ? "Undo" : "Answered 🎉";
+        b.onclick = async () => {
+          const { error } = await db.from("prayers").update({ answered: !p.answered }).eq("id", p.id);
+          if (error) return alert(error.message);
+          load();
+        };
+        el.append(b);
+        if (p.email === me) {
+          const x = document.createElement("button");
+          x.textContent = "✕";
+          x.onclick = async () => {
+            if (!confirm("Delete this request?")) return;
+            await db.from("prayers").delete().eq("id", p.id);
+            load();
+          };
+          el.append(" ", x);
+        }
+      });
+    }
 
     function draw() {
       // Missed days only count from the first check-in
@@ -258,9 +341,9 @@
       }
       $("total").textContent = `${together}/${days} days together`;
       $("bar").max = $("soloBar").max = days;
-      $("bar").value = together;
+      $("bar").value = together && Math.max(together, days * .03);
       $("solo").textContent = `${who === me ? "You" : names[who]}: ${count}/${days} days in ${y}`;
-      $("soloBar").value = count;
+      $("soloBar").value = count && Math.max(count, days * .03);
 
       // Shared streak (today can still be unfinished)
       let streak = 0;
@@ -288,7 +371,7 @@
         : "https://www.google.com/search?q=" + encodeURIComponent(`Compass Bible Church daily reading ${long}`);
       const mine = who === me;
       const id = who + key(selected);
-      if (id !== shown) { $("response").value = notes[who]?.[key(selected)] || ""; shown = id; }
+      if (id !== shown) { $("response").value = notes[who]?.[key(selected)] || ""; shown = id; $("verse").value = verses[who]?.[key(selected)] || ""; }
       $("response").readOnly = !mine;
       $("response").placeholder = mine ? "Write a response (optional)" : "No response";
       $("done").hidden = !mine;
@@ -307,6 +390,11 @@
       $("got").textContent = mine && r ? `${r.heart ? "❤️ " : ""}${names[partner]}${r.reply ? ": " + r.reply : " loved your note"}` : "";
       $("heart").textContent = r?.heart && !mine ? "❤️ Loved" : "🤍 Love this";
       if (!mine && id + "r" !== shownReply) { $("reply").value = r?.reply || ""; shownReply = id + "r"; }
+
+      $("verse").readOnly = !mine;
+      $("verse").hidden = !mine && !$("verse").value;
+      $("done").textContent = isDone(selected) ? "Update note" : "Done";
+      extras(y, days, both);
 
       // Calendar
       const vy = view.getFullYear(), m = view.getMonth();
@@ -349,6 +437,7 @@
       rows.forEach(r => (notes[r.email] ??= {})[r.day] = r.response);
       const re = await db.from("reactions").select().order("day", { ascending: false });
       reacts = re.data || [];
+      prayers = (await db.from("prayers").select().order("id", { ascending: false })).data || [];
       who ??= me;
       $("meTab").textContent = names[me];
       $("navPartner").textContent = names[partner];
@@ -409,12 +498,13 @@
       set("theme", dark ? "dark" : "light");
     };
     $("done").onclick = async () => {
-      const day = key(selected), response = $("response").value;
+      const day = key(selected), response = $("response").value, verse = $("verse").value.trim();
       const first = !isDone(selected) && key(selected) === key(new Date());
       $("status").textContent = "Saving…";
-      const { error } = await db.from("checkins").upsert({ email: me, day, response }, { onConflict: "email,day" });
+      const { error } = await db.from("checkins").upsert({ email: me, day, response, verse }, { onConflict: "email,day" });
       if (error) { $("status").textContent = "Not saved: " + error.message; return; }
       (notes[me] ??= {})[day] = response;
+      (verses[me] ??= {})[day] = verse;
       draw();
       if (first) { celebrate(); notify("done"); }
     };
@@ -459,6 +549,14 @@
     const mineNow = () => reacts.find(x => x.owner === partner && x.day === key(selected) && x.from_email === me);
     $("heart").onclick = () => { const on = !mineNow()?.heart; react(on, on); };
     $("send").onclick = async () => { await react(!!mineNow()?.heart, !!$("reply").value.trim()); $("send").textContent = "Sent ✓"; setTimeout(() => $("send").textContent = "Send reply", 2000); };
+    $("addPrayer").onclick = async () => {
+      const text = $("prayer").value.trim();
+      if (!text) return;
+      const { error } = await db.from("prayers").insert({ email: me, text });
+      if (error) return alert(error.message);
+      $("prayer").value = "";
+      load();
+    };
     $("meTab").onclick = () => { who = me; draw(); };
     $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
     $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
