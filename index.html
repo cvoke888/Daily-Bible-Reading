@@ -244,9 +244,7 @@
       "sb_publishable_nTuIJC1ZC0aur36z01ctJg_mrniwzQj"
     );
     let me, partner, who;          // emails
-    let names = {}, notes = {};
-      verses = {};
-      rows.forEach(r => (verses[r.email] ??= {})[r.day] = r.verse || "");    // notes[email][day]
+    let names = {}, notes = {};    // notes[email][day]
     let shown = "", shownReply = "", reacts = [], verses = {}, prayers = [];                // which day is in the text box
     const key = d => d.toLocaleDateString("en-CA"); // 2026-12-31
     const today = new Date(new Date().toDateString());
@@ -435,6 +433,8 @@
       members.forEach(m => names[m.email] = m.name);
       notes = {};
       rows.forEach(r => (notes[r.email] ??= {})[r.day] = r.response);
+      verses = {};
+      rows.forEach(r => (verses[r.email] ??= {})[r.day] = r.verse || "");
       const re = await db.from("reactions").select().order("day", { ascending: false });
       reacts = re.data || [];
       prayers = (await db.from("prayers").select().order("id", { ascending: false })).data || [];
