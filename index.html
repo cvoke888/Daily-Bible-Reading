@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Our Daily Reading</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
+  <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.json">
   <style>
     :root { --bg:#f3fbea; --card:#fff; --text:#17301f; --accent:#8ee060; --soft:#e9f2e4; --miss:#f9ded2; }
@@ -60,6 +61,8 @@
     #link:active { transform: translateY(6px); box-shadow: 0 2px 0 #12260f; }
     :root.dark #link { border-color: #fff; box-shadow: 0 8px 0 #fff6; }
     #reset { background: none; color: #c0392b; font-size: .85rem; }
+    #settings { position: fixed; inset: 0; background: var(--bg); overflow: auto; z-index: 5; padding: calc(20px + env(safe-area-inset-top)) 18px 40px; }
+    #settings .card { max-width: 384px; margin: 0 auto; }
   </style>
 </head>
 <body>
@@ -73,7 +76,7 @@
 
   <main id="app" hidden>
     <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
-    <div class="row"><h2>Our Daily Reading</h2><button id="theme" aria-label="Light or dark">◐</button></div>
+    <div class="row"><h2>Our Daily Reading</h2><button id="gear" aria-label="Settings">⚙️</button></div>
       <a id="link" target="_blank"></a>
     <div class="card accent hero">
       <svg width="76" height="88" viewBox="0 0 76 88" aria-hidden="true">
@@ -107,16 +110,24 @@
       </div>
     </div>
 
-    <button id="alerts" class="wide">🔔 Turn on notifications</button>
-    <button id="logout" class="wide">Log out</button>
-    <button id="reset" class="wide">Reset my progress</button>
 
+
+    <div id="settings" hidden>
+      <div class="card">
+        <div class="row"><h2>Settings</h2><button id="close" aria-label="Close">✕</button></div>
+        <p>Color</p>
     <p id="colors">
       <button data-c="#8ee060" aria-label="Green" style="background:#8ee060"></button>
       <button data-c="#8fd3ff" aria-label="Blue" style="background:#8fd3ff"></button>
       <button data-c="#ffb3d1" aria-label="Pink" style="background:#ffb3d1"></button>
       <button data-c="#ffd54a" aria-label="Yellow" style="background:#ffd54a"></button>
     </p>
+        <div class="row"><span>Light or dark</span><button id="theme" aria-label="Light or dark">◐</button></div>
+    <button id="alerts" class="wide">🔔 Turn on notifications</button>
+    <button id="logout" class="wide">Log out</button>
+    <button id="reset" class="wide">Reset my progress</button>
+      </div>
+    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -299,6 +310,8 @@
       await load();
       alert(`Deleted ${data.length} check-ins.`);
     };
+    $("gear").onclick = () => $("settings").hidden = false;
+    $("close").onclick = () => $("settings").hidden = true;
     $("meTab").onclick = () => { who = me; draw(); };
     $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
     $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
