@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Our Daily Reading</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root { --bg:#f3fbea; --card:#fff; --text:#17301f; --accent:#8ee060; --soft:#e9f2e4; --miss:#f9ded2; }
+    :root.dark { --bg:#161a18; --card:#232926; --text:#eef7ea; --soft:#323b35; --miss:#56392f; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); max-width: 420px; margin: 0 auto; padding: 20px; }
+    .card { background: var(--card); border-radius: 24px; padding: 18px; margin-top: 14px; }
+    button, input, textarea, a { font: inherit; color: inherit; border: 0; border-radius: 14px; padding: 12px; }
+    button { background: var(--soft); cursor: pointer; }
+    input, textarea, .wide { display: block; width: 100%; margin-top: 10px; }
+    input, textarea { background: var(--soft); }
+    textarea { height: 100px; }
+    #link { display: block; margin: 18px 0; padding: 30px; text-align: center; text-decoration: none; font-size: 1.3rem; font-weight: bold; }
+    #link, .accent, .tabs .active { background: var(--accent); color: #12260f; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tabs button { flex: 1; margin-top: 14px; }
+    progress { width: 100%; height: 14px; accent-color: #17301f; }
+    #colors { text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; text-align: center; }
+    .grid button { padding: 6px 0; min-height: 48px; background: none; }
+    .grid .done { background: var(--accent); color: #12260f; }
+    .grid .missed { background: var(--miss); }
+    .grid .selected { outline: 2px solid var(--text); }
+    [hidden] { display: none !important; }
+
+    /* Cuter and softer */
+    body { font-family: Nunito, ui-rounded, system-ui, sans-serif; padding: 20px 18px 40px; }
+    h2 { font-weight: 800; font-size: 1.4rem; }
+    .card { border-radius: 32px; box-shadow: 0 8px 24px #1730120f; }
+    button, input, textarea, a { border-radius: 999px; }
+    textarea { border-radius: 22px; padding: 16px; resize: none; }
+    button { font-weight: 700; transition: transform .15s; }
+    button:active, #link:active { transform: scale(.95); }
+    #link { border-radius: 32px; box-shadow: 0 10px 24px #17301f26; }
+    .tabs { background: var(--card); border-radius: 999px; padding: 6px; margin-top: 14px; }
+    .tabs button { margin: 0; background: none; }
+    .hero { display: flex; align-items: center; gap: 14px; }
+    .hero div { flex: 1; }
+    #streak { display: block; font-size: 1.6rem; font-weight: 800; }
+    progress { appearance: none; -webkit-appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: #ffffffa0; margin-top: 8px; }
+    progress::-webkit-progress-bar { background: #ffffffa0; }
+    progress::-webkit-progress-value { background: #2f6b3a; border-radius: 99px; }
+    progress::-moz-progress-bar { background: #2f6b3a; }
+    .grid { margin-top: 10px; }
+    .grid button { border-radius: 16px; transition: none; }
+    #colors button { width: 36px; height: 36px; padding: 0; margin: 0 6px; border: 3px solid var(--card); box-shadow: 0 2px 8px #0002; }
+  </style>
+</head>
+<body>
+  <div id="setup" class="card" hidden>
+    <h2>Welcome!</h2>
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="login" class="wide accent">Log in</button>
+    <p id="error"></p>
+  </div>
+
+  <main id="app" hidden>
+    <div class="row"><h2>Our Daily Reading</h2><button id="theme" aria-label="Light or dark">◐</button></div>
+    <div class="card accent hero">
+      <svg width="76" height="88" viewBox="0 0 76 88" aria-hidden="true">
+        <path d="M38 62V30" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/>
+        <path d="M38 52C24 54 14 46 14 36c13-2 24 4 24 16Z" fill="#4c9a55"/>
+        <path id="leaf2" d="M38 42c14 2 24-6 24-16-13-2-24 4-24 16Z" fill="#5fb368"/>
+        <g id="flower"><circle cx="38" cy="18" r="6" fill="#ffd54a"/><g fill="#fff"><circle cx="38" cy="7" r="6"/><circle cx="49" cy="18" r="6"/><circle cx="38" cy="29" r="6"/><circle cx="27" cy="18" r="6"/></g></g>
+        <path d="M18 60h40l-5 24a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3Z" fill="#e89b72"/>
+        <rect x="15" y="57" width="46" height="9" rx="4" fill="#f3b08a"/>
+        <path d="M30 73q2 3 4 0m8 0q2 3 4 0M35 78q3 3 6 0" stroke="#5a2f1f" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <span id="streak"></span>
+        <b id="total"></b>
+        <progress id="bar"></progress>
+      </div>
+    </div>
+    <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
+
+    <button id="remind" class="wide accent" hidden></button>
+
+    <div id="mine">
+      <a id="link" target="_blank"></a>
+      <div class="card">
+        <h3 id="date"></h3>
+        <textarea id="response" placeholder="Write a response (optional)"></textarea>
+        <button id="done" class="wide accent">Done</button>
+        <p id="status"></p>
+      </div>
+      <div class="card">
+        <div class="row"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div>
+        <div class="grid" id="calendar"></div>
+      </div>
+    </div>
+
+    <button id="alerts" class="wide">🔔 Turn on notifications</button>
+    <button id="logout" class="wide">Log out</button>
+
+    <p id="colors">
+      <button data-c="#8ee060" aria-label="Green" style="background:#8ee060"></button>
+      <button data-c="#8fd3ff" aria-label="Blue" style="background:#8fd3ff"></button>
+      <button data-c="#ffb3d1" aria-label="Pink" style="background:#ffb3d1"></button>
+      <button data-c="#ffd54a" aria-label="Yellow" style="background:#ffd54a"></button>
+    </p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const get = k => localStorage.getItem(k);
+    const set = (k, v) => localStorage.setItem(k, v);
+    const db = supabase.createClient(
+      "https://zcoxvduwgjjwnanrbjbe.supabase.co",
+      "sb_publishable_nTuIJC1ZC0aur36z01ctJg_mrniwzQj"
+    );
+    let me, partner, who;          // emails
+    let names = {}, notes = {};    // notes[email][day]
+    let shown = "";                // which day is in the text box
+    const key = d => d.toLocaleDateString("en-CA"); // 2026-12-31
+    const today = new Date(new Date().toDateString());
+    let selected = today;
+    let view = new Date(today.getFullYear(), today.getMonth(), 1);
+    const isDone = d => notes[who]?.[key(d)] !== undefined;
+
+    let start = today;
+
+    function draw() {
+      // Missed days only count from the first check-in
+      start = today;
+      for (const day in notes[who] || {}) {
+        const d = new Date(day + "T00:00");
+        if (d < start) start = d;
+      }
+
+      // Yearly progress
+      const y = today.getFullYear();
+      const days = new Date(y, 1, 29).getMonth() === 1 ? 366 : 365;
+      let count = 0;
+      for (let n = 1; n <= days; n++) if (isDone(new Date(y, 0, n))) count++;
+      $("total").textContent = `${count}/${days} days in ${y}`;
+      $("bar").max = days;
+      $("bar").value = count;
+
+      // Streak (today can still be unfinished)
+      let streak = 0;
+      const d = new Date(today);
+      if (!isDone(d)) d.setDate(d.getDate() - 1);
+      while (isDone(d)) { streak++; d.setDate(d.getDate() - 1); }
+      $("streak").textContent = `${streak} day streak`;
+      $("leaf2").style.display = streak >= 3 ? "" : "none";
+      $("flower").style.display = streak >= 7 ? "" : "none";
+
+      // Selected day
+      const long = selected.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+      const isToday = +selected === +today;
+      $("date").textContent = long;
+      $("link").textContent = isToday ? "📖 Open today’s reading" : `📖 Find the ${long} reading`;
+      $("link").href = isToday ? "https://www.compasschurch.org/dbr/"
+        : "https://www.google.com/search?q=" + encodeURIComponent(`Compass Bible Church daily reading ${long}`);
+      const mine = who === me;
+      const id = who + key(selected);
+      if (id !== shown) { $("response").value = notes[who]?.[key(selected)] || ""; shown = id; }
+      $("response").readOnly = !mine;
+      $("response").placeholder = mine ? "Write a response (optional)" : "No response";
+      $("done").hidden = !mine;
+      $("link").hidden = !mine;
+      $("remind").hidden = mine;
+      $("status").textContent = isDone(selected) ? "Finished ✓" : "Not finished yet";
+      $("meTab").classList.toggle("active", mine);
+      $("themTab").classList.toggle("active", !mine);
+
+      // Calendar
+      const vy = view.getFullYear(), m = view.getMonth();
+      $("month").textContent = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      $("calendar").innerHTML = [..."SMTWTFS"].map(d => `<small>${d}</small>`).join("") + "<span></span>".repeat(view.getDay());
+      for (let n = 1; n <= new Date(vy, m + 1, 0).getDate(); n++) {
+        const d = new Date(vy, m, n);
+        const cell = document.createElement("button");
+        let mark = "";
+        if (isDone(d)) { mark = "✓"; cell.className = "done"; }
+        else if (d >= start && d < today) { mark = "✕"; cell.className = "missed"; }
+        if (+d === +selected) cell.classList.add("selected");
+        cell.innerHTML = `${n}<br>${mark}`;
+        cell.disabled = d > today;
+        cell.onclick = () => { selected = d; draw(); };
+        $("calendar").appendChild(cell);
+      }
+    }
+
+    async function load() {
+      const { data: members, error } = await db.from("members").select();
+      const rows = [];
+      let failed = error;
+      for (let from = 0; !failed; from += 1000) {
+        const res = await db.from("checkins").select().order("day").order("email").range(from, from + 999);
+        if (res.error) { failed = res.error; break; }
+        rows.push(...res.data);
+        if (res.data.length < 1000) break;
+      }
+      const other = members?.find(m => m.email !== me);
+      if (failed || !other || members.length !== 2) {
+        $("setup").hidden = false;
+        $("app").hidden = true;
+        $("error").textContent = failed ? failed.message : "Check the two emails in your members table.";
+        return;
+      }
+      partner = other.email;
+      members.forEach(m => names[m.email] = m.name);
+      notes = {};
+      rows.forEach(r => (notes[r.email] ??= {})[r.day] = r.response);
+      who ??= me;
+      $("meTab").textContent = names[me];
+      $("themTab").textContent = names[partner];
+      $("remind").textContent = `Remind ${names[partner]}`;
+      $("setup").hidden = true;
+      $("app").hidden = false;
+      draw();
+    }
+
+    function setColor(c) {
+      document.documentElement.style.setProperty("--accent", c);
+      set("color", c);
+    }
+
+    $("login").onclick = async () => {
+      $("error").textContent = "";
+      const { data, error } = await db.auth.signInWithPassword({
+        email: $("email").value.trim(), password: $("password").value
+      });
+      if (error) { $("error").textContent = error.message; return; }
+      me = data.user.email;
+      load();
+    };
+    $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+    const VAPID = "BEU9F6TklToPFDt53xQJwFjgPwmCN3IWZQFycJo_xlyspFcmybN4gJkdPHib0DyKESQshrcXEEB3JYRLQLHYA4Q";
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+
+    $("alerts").onclick = async () => {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window))
+          throw new Error("On iPhone, open the app from your home screen icon.");
+        if (await Notification.requestPermission() !== "granted")
+          throw new Error("Notifications are blocked in your settings.");
+        const reg = await navigator.serviceWorker.ready;
+        const raw = atob(VAPID.replace(/-/g, "+").replace(/_/g, "/"));
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0))
+        });
+        const { error } = await db.from("subscriptions")
+          .upsert({ endpoint: sub.endpoint, email: me, subscription: sub.toJSON() });
+        if (error) throw error;
+        $("alerts").textContent = "🔔 Notifications on";
+      } catch (e) { alert(e.message); }
+    };
+
+    const notify = type => db.functions.invoke("notify", { body: { type } });
+
+    $("remind").onclick = async () => {
+      $("remind").textContent = "Sending…";
+      const { data, error } = await notify("remind");
+      $("remind").textContent = error ? "Couldn’t send, try again"
+        : data.sent ? "Reminder sent ✓" : `${names[partner]} hasn’t turned on notifications`;
+    };
+    $("theme").onclick = () => {
+      const dark = document.documentElement.classList.toggle("dark");
+      set("theme", dark ? "dark" : "light");
+    };
+    $("done").onclick = async () => {
+      const day = key(selected), response = $("response").value;
+      const first = !isDone(selected) && key(selected) === key(new Date());
+      $("status").textContent = "Saving…";
+      const { error } = await db.from("checkins").upsert({ email: me, day, response }, { onConflict: "email,day" });
+      if (error) { $("status").textContent = "Not saved: " + error.message; return; }
+      (notes[me] ??= {})[day] = response;
+      draw();
+      if (first) notify("done");
+    };
+    $("meTab").onclick = () => { who = me; draw(); };
+    $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
+    $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
+    $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); };
+    document.querySelectorAll("#colors button").forEach(b => b.onclick = () => setColor(b.dataset.c));
+
+    if (get("theme") === "dark") document.documentElement.classList.add("dark");
+    if (get("color")) setColor(get("color"));
+    db.auth.getSession().then(({ data }) => {
+      if (data.session) { me = data.session.user.email; load(); }
+      else $("setup").hidden = false;
+    });
+    // Check for new activity when you come back to the app
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      if (new Date().toDateString() !== today.toDateString()) location.reload(); // new day
+      else if (me) load();
+    });
+    // Also catch midnight while the app is open
+    setInterval(() => {
+      if (!document.hidden && new Date().toDateString() !== today.toDateString()) location.reload();
+    }, 60000);
+  </script>
+</body>
+</html>
