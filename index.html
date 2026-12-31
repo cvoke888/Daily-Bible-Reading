@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Our Daily Reading</title>
+  <link rel="manifest" href="manifest.json">
   <style>
     :root { --bg:#f3fbea; --card:#fff; --text:#17301f; --accent:#8ee060; --soft:#e9f2e4; --miss:#f9ded2; }
     :root.dark { --bg:#161a18; --card:#232926; --text:#eef7ea; --soft:#323b35; --miss:#56392f; }
@@ -62,6 +63,7 @@
       </div>
     </div>
 
+    <button id="alerts" class="wide">🔔 Turn on notifications</button>
     <button id="logout" class="wide">Log out</button>
 
     <p id="colors">
@@ -191,10 +193,35 @@
       load();
     };
     $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
-    $("remind").onclick = () => {
-      const text = "Don’t forget today’s reading! 📖";
-      if (navigator.share) navigator.share({ text }).catch(() => {});
-      else location.href = "sms:?&body=" + encodeURIComponent(text);
+    const VAPID = "BEU9F6TklToPFDt53xQJwFjgPwmCN3IWZQFycJo_xlyspFcmybN4gJkdPHib0DyKESQshrcXEEB3JYRLQLHYA4Q";
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+
+    $("alerts").onclick = async () => {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window))
+          throw new Error("On iPhone, open the app from your home screen icon.");
+        if (await Notification.requestPermission() !== "granted")
+          throw new Error("Notifications are blocked in your settings.");
+        const reg = await navigator.serviceWorker.ready;
+        const raw = atob(VAPID.replace(/-/g, "+").replace(/_/g, "/"));
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0))
+        });
+        const { error } = await db.from("subscriptions")
+          .upsert({ endpoint: sub.endpoint, email: me, subscription: sub.toJSON() });
+        if (error) throw error;
+        $("alerts").textContent = "🔔 Notifications on";
+      } catch (e) { alert(e.message); }
+    };
+
+    const notify = type => db.functions.invoke("notify", { body: { type } });
+
+    $("remind").onclick = async () => {
+      $("remind").textContent = "Sending…";
+      const { data, error } = await notify("remind");
+      $("remind").textContent = error ? "Couldn’t send, try again"
+        : data.sent ? "Reminder sent ✓" : `${names[partner]} hasn’t turned on notifications`;
     };
     $("theme").onclick = () => {
       const dark = document.documentElement.classList.toggle("dark");
@@ -202,11 +229,13 @@
     };
     $("done").onclick = async () => {
       const day = key(selected), response = $("response").value;
+      const first = !isDone(selected) && key(selected) === key(new Date());
       $("status").textContent = "Saving…";
       const { error } = await db.from("checkins").upsert({ email: me, day, response }, { onConflict: "email,day" });
       if (error) { $("status").textContent = "Not saved: " + error.message; return; }
       (notes[me] ??= {})[day] = response;
       draw();
+      if (first) notify("done");
     };
     $("meTab").onclick = () => { who = me; draw(); };
     $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
