@@ -107,6 +107,20 @@
     nav button:not(.active) { background: none; box-shadow: none; }
     nav button.active { background-color: var(--accent); color: #12260f; }
     #settings { padding-bottom: 120px; }
+
+    .hero { background: none; }
+    .hero .plantrow { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .badge { width: 76px; padding: 10px 4px; border-radius: 22px; background: var(--card); text-align: center; box-shadow: 0 8px 18px -8px #00000050; }
+    .badge b { display: block; width: 30px; height: 30px; margin: 0 auto 6px; border-radius: 10px; border: 2px dashed currentColor; line-height: 26px; opacity: .45; }
+    .badge.read b { opacity: 1; border: 2px solid var(--accent); background: var(--accent); color: #12260f; }
+    .badge small { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+    .hero div { width: 100%; }
+    .hero progress { height: 24px; margin-top: 12px; box-shadow: inset 0 3px 6px #00000025; }
+    #link { margin-top: 30px; }
+    main > .row:has(#gear) { justify-content: center; }
+    main > .row h2 { font-size: 1.9rem; margin: 6px 0 14px; padding: 8px 24px; border-radius: 99px; background: var(--card); box-shadow: 0 8px 18px -8px #00000050; }
+    .grid .missed { color: #d62f2f; font-weight: 800; }
+    :root.dark .grid .missed { color: #ff8a80; }
   </style>
 </head>
 <body>
@@ -122,7 +136,7 @@
     <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
     <div class="row"><h2>Our Daily Reading</h2><button id="gear" aria-label="Settings">⚙️</button></div>
     <div class="hero">
-      <svg width="170" height="197" viewBox="0 0 76 88" aria-hidden="true">
+      <section class="plantrow"><span id="themBadge" class="badge"></span><svg width="150" height="174" viewBox="0 0 76 88" aria-hidden="true">
         <path d="M38 62V30" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/>
         <path d="M38 52C24 54 14 46 14 36c13-2 24 4 24 16Z" fill="#4c9a55"/>
         <path id="leaf2" d="M38 42c14 2 24-6 24-16-13-2-24 4-24 16Z" fill="#5fb368"/>
@@ -130,7 +144,7 @@
         <path d="M18 60h40l-5 24a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3Z" fill="#e89b72"/>
         <rect x="15" y="57" width="46" height="9" rx="4" fill="#f3b08a"/>
         <path d="M30 73q2 3 4 0m8 0q2 3 4 0M35 78q3 3 6 0" stroke="#5a2f1f" stroke-width="2" fill="none" stroke-linecap="round"/>
-      </svg>
+      </svg><span id="meBadge" class="badge"></span></section>
       <div>
         <span id="streak"></span>
         <b id="total"></b>
@@ -227,6 +241,14 @@
       $("streak").textContent = `${streak} day streak`;
       $("leaf2").style.display = streak >= 3 ? "" : "none";
       $("flower").style.display = streak >= 7 ? "" : "none";
+
+      // Who has read today
+      for (const [id, email] of [["themBadge", partner], ["meBadge", me]]) {
+        const read = notes[email]?.[key(today)] !== undefined;
+        $(id).innerHTML = `<b>${read ? "✓" : ""}</b><small></small>`;
+        $(id).lastChild.textContent = names[email] || "";
+        $(id).classList.toggle("read", read);
+      }
 
       // Selected day
       const long = selected.toLocaleDateString("en-US", { month: "long", day: "numeric" });
