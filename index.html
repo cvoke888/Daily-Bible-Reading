@@ -121,6 +121,14 @@
     main > .row h2 { font-size: 1.9rem; margin: 6px 0 14px; padding: 8px 24px; border-radius: 99px; background: var(--card); box-shadow: 0 8px 18px -8px #00000050; }
     .grid .missed { color: #d62f2f; font-weight: 800; }
     :root.dark .grid .missed { color: #ff8a80; }
+
+    #mybar progress { height: 16px; }
+    [data-page="calendar"] #mybar { margin-top: 14px; }
+    #got:empty { display: none; }
+    #got { background: var(--soft); padding: 14px; border-radius: 20px; }
+    #reply { height: 70px; }
+    .petal { position: fixed; top: -30px; z-index: 20; font-size: 1.6rem; pointer-events: none; animation: fall 2.4s ease-in forwards; }
+    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -141,6 +149,9 @@
         <path d="M38 52C24 54 14 46 14 36c13-2 24 4 24 16Z" fill="#4c9a55"/>
         <path id="leaf2" d="M38 42c14 2 24-6 24-16-13-2-24 4-24 16Z" fill="#5fb368"/>
         <g id="flower"><circle cx="38" cy="18" r="6" fill="#ffd54a"/><g fill="#fff"><circle cx="38" cy="7" r="6"/><circle cx="49" cy="18" r="6"/><circle cx="38" cy="29" r="6"/><circle cx="27" cy="18" r="6"/></g></g>
+        <g id="bush" fill="#3f8a4a"><ellipse cx="24" cy="55" rx="13" ry="7"/><ellipse cx="52" cy="55" rx="13" ry="7"/></g>
+        <g id="buds" fill="#ff9ec4" stroke="#fff" stroke-width="2"><circle cx="14" cy="34" r="6"/><circle cx="62" cy="25" r="6"/></g>
+        <g id="butterfly" fill="#8f7bff"><ellipse cx="62" cy="6" rx="6" ry="5"/><ellipse cx="71" cy="8" rx="4" ry="6"/></g>
         <path d="M18 60h40l-5 24a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3Z" fill="#e89b72"/>
         <rect x="15" y="57" width="46" height="9" rx="4" fill="#f3b08a"/>
         <path d="M30 73q2 3 4 0m8 0q2 3 4 0M35 78q3 3 6 0" stroke="#5a2f1f" stroke-width="2" fill="none" stroke-linecap="round"/>
@@ -161,6 +172,14 @@
         <textarea id="response" placeholder="Write a response (optional)"></textarea>
         <button id="done" class="wide accent">Done</button>
         <p id="status"></p>
+        <div id="social" hidden>
+          <p id="got"></p>
+          <div id="give">
+            <button id="heart" class="wide"></button>
+            <textarea id="reply" placeholder="Reply to this note"></textarea>
+            <button id="send" class="wide accent">Send reply</button>
+          </div>
+        </div>
       </div>
       <div class="card" id="cal">
         <div class="row"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div>
@@ -188,6 +207,8 @@
       </div>
     </div>
 
+    <div class="card" id="mybar"><b id="solo"></b><progress id="soloBar"></progress></div>
+
     <nav>
       <button data-go="today" class="active"><b>🌱</b>Today</button>
       <button data-go="calendar"><b>🗓️</b>Calendar</button>
@@ -207,7 +228,7 @@
     );
     let me, partner, who;          // emails
     let names = {}, notes = {};    // notes[email][day]
-    let shown = "";                // which day is in the text box
+    let shown = "", shownReply = "", reacts = [];                // which day is in the text box
     const key = d => d.toLocaleDateString("en-CA"); // 2026-12-31
     const today = new Date(new Date().toDateString());
     let selected = today;
@@ -224,23 +245,31 @@
         if (d < start) start = d;
       }
 
-      // Yearly progress
+      // Yearly progress: shared on top, personal below
       const y = today.getFullYear();
       const days = new Date(y, 1, 29).getMonth() === 1 ? 366 : 365;
-      let count = 0;
-      for (let n = 1; n <= days; n++) if (isDone(new Date(y, 0, n))) count++;
-      $("total").textContent = `${count}/${days} days in ${y}`;
-      $("bar").max = days;
-      $("bar").value = count;
+      const has = (email, d) => notes[email]?.[key(d)] !== undefined;
+      const both = d => has(me, d) && has(partner, d);
+      let together = 0, count = 0;
+      for (let n = 1; n <= days; n++) {
+        const d = new Date(y, 0, n);
+        if (both(d)) together++;
+        if (has(who, d)) count++;
+      }
+      $("total").textContent = `${together}/${days} days together`;
+      $("bar").max = $("soloBar").max = days;
+      $("bar").value = together;
+      $("solo").textContent = `${who === me ? "You" : names[who]}: ${count}/${days} days in ${y}`;
+      $("soloBar").value = count;
 
-      // Streak (today can still be unfinished)
+      // Shared streak (today can still be unfinished)
       let streak = 0;
-      const d = new Date(today);
-      if (!isDone(d)) d.setDate(d.getDate() - 1);
-      while (isDone(d)) { streak++; d.setDate(d.getDate() - 1); }
-      $("streak").textContent = `${streak} day streak`;
-      $("leaf2").style.display = streak >= 3 ? "" : "none";
-      $("flower").style.display = streak >= 7 ? "" : "none";
+      const back = new Date(today);
+      if (!both(back)) back.setDate(back.getDate() - 1);
+      while (both(back)) { streak++; back.setDate(back.getDate() - 1); }
+      $("streak").textContent = `${streak} day streak together`;
+      for (const [part, need] of [["leaf2", 3], ["flower", 7], ["buds", 14], ["bush", 30], ["butterfly", 100]])
+        $(part).style.display = streak >= need ? "" : "none";
 
       // Who has read today
       for (const [id, email] of [["themBadge", partner], ["meBadge", me]]) {
@@ -268,6 +297,16 @@
       $("status").textContent = isDone(selected) ? "Finished ✓" : "Not finished yet";
       $("meTab").classList.toggle("active", mine);
       $("themTab").classList.toggle("active", !mine);
+
+      // Hearts and replies on this note
+      const day = key(selected);
+      const from = mine ? partner : me;
+      const r = reacts.find(x => x.owner === who && x.day === day && x.from_email === from);
+      $("social").hidden = !isDone(selected) || (mine && !r);
+      $("give").hidden = mine;
+      $("got").textContent = mine && r ? `${r.heart ? "❤️ " : ""}${names[partner]}${r.reply ? ": " + r.reply : " loved your note"}` : "";
+      $("heart").textContent = r?.heart && !mine ? "❤️ Loved" : "🤍 Love this";
+      if (!mine && id + "r" !== shownReply) { $("reply").value = r?.reply || ""; shownReply = id + "r"; }
 
       // Calendar
       const vy = view.getFullYear(), m = view.getMonth();
@@ -308,6 +347,8 @@
       members.forEach(m => names[m.email] = m.name);
       notes = {};
       rows.forEach(r => (notes[r.email] ??= {})[r.day] = r.response);
+      const re = await db.from("reactions").select().order("day", { ascending: false });
+      reacts = re.data || [];
       who ??= me;
       $("meTab").textContent = names[me];
       $("navPartner").textContent = names[partner];
@@ -375,7 +416,7 @@
       if (error) { $("status").textContent = "Not saved: " + error.message; return; }
       (notes[me] ??= {})[day] = response;
       draw();
-      if (first) notify("done");
+      if (first) { celebrate(); notify("done"); }
     };
     $("reset").onclick = async () => {
       if (!confirm("Erase ALL of your check-ins and notes? This can’t be undone.")) return;
@@ -397,6 +438,27 @@
     document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.go));
     $("gear").onclick = () => $("settings").hidden = false;
     $("close").onclick = () => $("settings").hidden = true;
+    function celebrate() {
+      for (let i = 0; i < 30; i++) {
+        const p = document.createElement("span");
+        p.className = "petal";
+        p.textContent = ["🌸", "🌼", "💛", "🍃"][i % 4];
+        p.style.left = Math.random() * 95 + "vw";
+        p.style.animationDelay = Math.random() * .8 + "s";
+        document.body.append(p);
+        setTimeout(() => p.remove(), 3500);
+      }
+    }
+    async function react(heart) {
+      const day = key(selected), reply = $("reply").value.trim();
+      const { error } = await db.from("reactions").upsert({ owner: partner, day, from_email: me, heart, reply }, { onConflict: "owner,day,from_email" });
+      if (error) return alert(error.message);
+      notify("react");
+      await load();
+    }
+    const mineNow = () => reacts.find(x => x.owner === partner && x.day === key(selected) && x.from_email === me);
+    $("heart").onclick = () => react(!mineNow()?.heart);
+    $("send").onclick = async () => { await react(!!mineNow()?.heart); $("send").textContent = "Sent ✓"; setTimeout(() => $("send").textContent = "Send reply", 2000); };
     $("meTab").onclick = () => { who = me; draw(); };
     $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
     $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
