@@ -82,6 +82,31 @@
     .grid button { background-image: none; box-shadow: none; }
     .grid .done, .grid .missed { background-image: linear-gradient(180deg, #ffffff80, #ffffff00 60%); box-shadow: 0 3px 0 #00000022, inset 0 1px 0 #ffffff90; }
     #reset { background-image: none; box-shadow: none; }
+
+    /* Pages and bottom bar */
+    body { padding-bottom: 120px; min-height: 100vh; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
+      radial-gradient(circle at 10% 8%, #ffffffb0, transparent 40%),
+      radial-gradient(circle at 95% 38%, color-mix(in srgb, var(--accent) 80%, transparent), transparent 45%),
+      radial-gradient(circle at 15% 92%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 45%); }
+    :root:not(.dark) { --bg: color-mix(in srgb, var(--accent) 38%, #d5d8dc); }
+    :root.dark { --bg: #0e1110; }
+    :root.dark body::before { opacity: .22; }
+    .tabs, #gear, #close { display: none; }
+    .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; margin-top: 4px; }
+    .hero div { width: 75%; }
+    .hero progress { height: 10px; }
+    #mine { display: flex; flex-direction: column; }
+    [data-page="today"] #cal { display: none; }
+    [data-page="calendar"] .hero { display: none; }
+    [data-page="calendar"] #cal { order: -1; }
+    [data-page="calendar"] #link { font-size: 1.1rem; padding: 18px; }
+    nav { position: fixed; z-index: 6; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 396px; margin: 0 auto; display: flex; gap: 4px; padding: 8px; background: var(--card); border-radius: 30px; box-shadow: 0 12px 30px -6px #00000050, inset 0 2px 0 #ffffff30; }
+    nav button { flex: 1; min-width: 0; padding: 6px 0; font-size: .75rem; overflow: hidden; }
+    nav button b { display: block; font-size: 1.25rem; }
+    nav button:not(.active) { background: none; box-shadow: none; }
+    nav button.active { background-color: var(--accent); color: #12260f; }
+    #settings { padding-bottom: 120px; }
   </style>
 </head>
 <body>
@@ -93,12 +118,11 @@
     <p id="error"></p>
   </div>
 
-  <main id="app" hidden>
+  <main id="app" data-page="today" hidden>
     <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
     <div class="row"><h2>Our Daily Reading</h2><button id="gear" aria-label="Settings">⚙️</button></div>
-      <a id="link" target="_blank"></a>
-    <div class="card accent hero">
-      <svg width="76" height="88" viewBox="0 0 76 88" aria-hidden="true">
+    <div class="hero">
+      <svg width="170" height="197" viewBox="0 0 76 88" aria-hidden="true">
         <path d="M38 62V30" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/>
         <path d="M38 52C24 54 14 46 14 36c13-2 24 4 24 16Z" fill="#4c9a55"/>
         <path id="leaf2" d="M38 42c14 2 24-6 24-16-13-2-24 4-24 16Z" fill="#5fb368"/>
@@ -113,6 +137,7 @@
         <progress id="bar"></progress>
       </div>
     </div>
+      <a id="link" target="_blank"></a>
 
     <button id="remind" class="wide accent" hidden></button>
 
@@ -123,7 +148,7 @@
         <button id="done" class="wide accent">Done</button>
         <p id="status"></p>
       </div>
-      <div class="card">
+      <div class="card" id="cal">
         <div class="row"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div>
         <div class="grid" id="calendar"></div>
       </div>
@@ -148,6 +173,13 @@
     <button id="reset" class="wide">Reset my progress</button>
       </div>
     </div>
+
+    <nav>
+      <button data-go="today" class="active"><b>🌱</b>Today</button>
+      <button data-go="calendar"><b>🗓️</b>Calendar</button>
+      <button data-go="partner"><b>💛</b><span id="navPartner">Partner</span></button>
+      <button data-go="settings"><b>⚙️</b>Settings</button>
+    </nav>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -256,6 +288,7 @@
       rows.forEach(r => (notes[r.email] ??= {})[r.day] = r.response);
       who ??= me;
       $("meTab").textContent = names[me];
+      $("navPartner").textContent = names[partner];
       $("themTab").textContent = names[partner];
       $("remind").textContent = `Remind ${names[partner]}`;
       $("setup").hidden = true;
@@ -330,6 +363,16 @@
       await load();
       alert(`Deleted ${data.length} check-ins.`);
     };
+    function go(page) {
+      document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.go === page));
+      $("settings").hidden = page !== "settings";
+      if (page === "settings") return;
+      $("app").dataset.page = page;
+      if (page !== "calendar") { selected = today; view = new Date(today.getFullYear(), today.getMonth(), 1); }
+      $(page === "partner" ? "themTab" : "meTab").click();
+      scrollTo(0, 0);
+    }
+    document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.go));
     $("gear").onclick = () => $("settings").hidden = false;
     $("close").onclick = () => $("settings").hidden = true;
     $("meTab").onclick = () => { who = me; draw(); };
