@@ -71,6 +71,30 @@
     [data-page="prayer"] .hero, [data-page="prayer"] #link, [data-page="prayer"] #mine, [data-page="prayer"] #mybar, [data-page="prayer"] #memory, [data-page="prayer"] #review { display: none; }
     .petal { position: fixed; top: -30px; z-index: 20; font-size: 1.6rem; pointer-events: none; animation: fall 2.4s ease-in forwards; }
     @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+
+    /* Gradients and depth */
+    :root { --two: color-mix(in srgb, var(--accent) 50%, #a58bff); --grad: linear-gradient(135deg, var(--accent), var(--two)); }
+    body { background: linear-gradient(160deg, var(--bg), color-mix(in srgb, var(--two) 30%, var(--bg))) fixed; }
+    .card { border: 1px solid #ffffffb0; border-radius: 26px; margin-top: 22px; box-shadow: 0 2px 4px #3a1d5c14, 0 18px 34px -14px #3a1d5c55, inset 0 1px 0 #fff; }
+    :root.dark .card { border-color: #ffffff18; box-shadow: 0 18px 34px -14px #000, inset 0 1px 0 #ffffff14; }
+    #link { margin: 28px 0 10px; padding: 26px 24px; border-radius: 24px; font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; background: var(--grad); border: 1px solid #ffffff90; box-shadow: 0 6px 0 color-mix(in srgb, var(--two) 68%, #000), 0 20px 30px -12px color-mix(in srgb, var(--two) 60%, #000), inset 0 2px 0 #ffffffb0; }
+    #link:active { transform: translateY(4px); }
+    .wide.accent { background: var(--grad); box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--two) 60%, #000), inset 0 1px 0 #ffffffa0; }
+    #status { font-size: .78rem; opacity: .8; }
+    progress, .card progress { height: 22px; padding: 0; background: #ffffffc0; box-shadow: inset 0 3px 6px #3a1d5c35; }
+    progress::-webkit-progress-bar, .card progress::-webkit-progress-bar { background: transparent; }
+    .card progress { background: var(--soft); }
+    progress::-webkit-progress-value { background: linear-gradient(180deg, #ffffff90, #fff0 55%), linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, #c0307a), #8a6cf0); }
+    progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), #8a6cf0); border-radius: 99px; }
+    .badge { box-shadow: 0 12px 20px -10px #3a1d5c60, inset 0 2px 0 #ffffffc0; }
+    .badge b { width: 40px; height: 40px; background: radial-gradient(circle at 35% 30%, #fff, var(--soft) 70%); box-shadow: 0 4px 0 #0000001a; }
+    .badge.read b { background: radial-gradient(circle at 35% 28%, #fff, var(--accent) 45%, var(--two)); box-shadow: 0 4px 0 color-mix(in srgb, var(--two) 65%, #000); }
+    .plantrow > svg { filter: drop-shadow(0 10px 8px #3a1d5c40); }
+    #mybar { background: linear-gradient(135deg, var(--card) 40%, color-mix(in srgb, var(--two) 28%, var(--card))); }
+    .stats { display: flex; gap: 8px; text-align: center; }
+    .stats div { flex: 1; padding: 14px 4px; border-radius: 18px; background: var(--soft); box-shadow: inset 0 1px 0 #ffffff80, 0 6px 12px -8px #3a1d5c60; }
+    .stats b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; }
+    .stats span { display: block; font-size: .75rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -87,6 +111,8 @@
     <div class="row"><h2>Our Daily Reading</h2><button id="gear" aria-label="Settings">⚙️</button></div>
     <div class="hero">
       <section class="plantrow"><span id="themBadge" class="badge"></span><svg width="150" height="174" viewBox="0 0 76 88" aria-hidden="true">
+        <defs><linearGradient id="pot" x1="0" x2="1"><stop offset="0" stop-color="#ffc4a0"/><stop offset=".55" stop-color="#e8916a"/><stop offset="1" stop-color="#bd6449"/></linearGradient></defs>
+        <ellipse cx="38" cy="86" rx="24" ry="3" fill="#0002"/>
         <path d="M38 62V30" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/>
         <path d="M38 52C24 54 14 46 14 36c13-2 24 4 24 16Z" fill="#4c9a55"/>
         <path id="leaf2" d="M38 42c14 2 24-6 24-16-13-2-24 4-24 16Z" fill="#5fb368"/>
@@ -94,8 +120,8 @@
         <g id="bush" fill="#3f8a4a"><ellipse cx="24" cy="55" rx="13" ry="7"/><ellipse cx="52" cy="55" rx="13" ry="7"/></g>
         <g id="buds" fill="#ff9ec4" stroke="#fff" stroke-width="2"><circle cx="14" cy="34" r="6"/><circle cx="62" cy="25" r="6"/></g>
         <g id="butterfly" fill="#8f7bff"><ellipse cx="62" cy="6" rx="6" ry="5"/><ellipse cx="71" cy="8" rx="4" ry="6"/></g>
-        <path d="M18 60h40l-5 24a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3Z" fill="#e89b72"/>
-        <rect x="15" y="57" width="46" height="9" rx="4" fill="#f3b08a"/>
+        <path d="M18 60h40l-5 24a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3Z" fill="url(#pot)"/>
+        <rect x="15" y="57" width="46" height="9" rx="4" fill="url(#pot)"/><rect x="19" y="58.5" width="30" height="2.5" rx="1.2" fill="#fff8"/>
         <path d="M30 73q2 3 4 0m8 0q2 3 4 0M35 78q3 3 6 0" stroke="#5a2f1f" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg><span id="meBadge" class="badge"></span></section>
       <div>
@@ -218,8 +244,8 @@
       const hearts = reacts.filter(r => r.heart && r.day.startsWith(String(y))).length;
       const review = $("review");
       review.textContent = "";
-      row(review, `Our ${y}`);
-      row(review, `${total} days together · longest streak ${best} · ${hearts} hearts`);
+      review.innerHTML = `<h3>Our ${y}</h3><div class="stats">` + [[total, "days together"], [best, "longest streak"], [hearts, "hearts shared"]]
+        .map(([n, label]) => `<div><b>${n}</b><span>${label}</span></div>`).join("") + "</div>";
 
       // Prayers
       $("prayerList").textContent = "";
