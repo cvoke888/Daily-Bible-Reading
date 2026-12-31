@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Our Daily Reading</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #fbf7f4; color: #3b2f33; max-width: 420px; margin: 0 auto; padding: 24px; text-align: center; }
+    h1, h2 { font-family: Georgia, serif; font-weight: normal; }
+    .card { background: white; border-radius: 20px; padding: 20px; margin-top: 16px; box-shadow: 0 4px 20px #0000000d; }
+    a, textarea, #done { box-sizing: border-box; display: block; width: 100%; padding: 14px; border-radius: 12px; font: inherit; margin-top: 10px; }
+    a { border: 1px solid #9c4f68; color: #9c4f68; text-decoration: none; }
+    textarea { border: 1px solid #e5dadd; height: 100px; }
+    button { font: inherit; border: none; background: none; color: inherit; cursor: pointer; }
+    #done { background: #9c4f68; color: white; }
+    progress { width: 100%; accent-color: #9c4f68; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .grid button { padding: 6px 0; border-radius: 8px; min-height: 48px; }
+    .grid .done { background: #e3f0e4; }
+    .grid .missed { background: #f8e1e1; }
+    .grid .selected { outline: 2px solid #9c4f68; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    body { background: #f1f4e3; color: #2f4654; }
+    .card { background: #dedfcc; border: 1px solid #bfc2a8; }
+    a { background: #f1f4e3; border-color: #96846a; color: #5f5240; }
+    textarea { background: #fbfcf5; border-color: #bfc2a8; }
+    #done { background: #96846a; }
+    progress { accent-color: #2f4654; }
+    .grid .done { background: #2f4654; color: white; }
+    .grid .missed { background: #ead3c4; }
+    .grid .selected { outline-color: #96846a; }
+    .tabs { display: flex; gap: 8px; background: #c3cab8; padding: 6px; border-radius: 14px; }
+    .tabs button { flex: 1; padding: 10px; border-radius: 10px; }
+    .tabs .active { background: #2f4654; color: white; }
+  </style>
+</head>
+<body>
+  <h1>Our Daily Reading</h1>
+<div class="tabs">
+  <button id="meTab" class="active">Me</button>
+  <button id="himTab">Him</button>
+</div>
+<div id="his" class="card" hidden>His progress and notes will show here once we connect your accounts.</div>
+
+<div class="card">
+  <h2 id="date"></h2>
+  <a id="link" target="_blank"></a>
+  <textarea id="response" placeholder="Write a response (optional)"></textarea>
+  <button id="done">Done</button>
+  <p id="status"></p>
+</div>
+
+  <div class="card">
+    <p id="summary"></p>
+    <progress id="bar"></progress>
+    <div class="row">
+      <button id="prev">‹</button><h2 id="month"></h2><button id="next">›</button>
+    </div>
+    <div class="grid" id="calendar"></div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const today = new Date(new Date().toDateString());
+    let selected = today;
+    let view = new Date(today.getFullYear(), today.getMonth(), 1);
+    const isDone = d => localStorage.getItem(d.toDateString()) !== null;
+
+    // Missed days only count from your first check-in
+    const saved = Object.keys(localStorage).map(k => new Date(k)).filter(d => !isNaN(d));
+    let start = new Date(Math.min(today, ...saved));
+
+    function draw() {
+      const long = selected.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+      const isToday = +selected === +today;
+      $("date").textContent = long;
+      $("link").textContent = isToday ? "Open today's reading" : "Find this day's reading";
+      $("link").href = isToday ? "https://www.compasschurch.org/dbr/"
+        : "https://www.google.com/search?q=" + encodeURIComponent(`Compass Bible Church daily reading ${long}`);
+      $("response").value = localStorage.getItem(selected.toDateString()) || "";
+      $("status").textContent = isDone(selected) ? "Finished ✓" : "";
+
+      const y = view.getFullYear(), m = view.getMonth();
+      $("month").textContent = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      $("calendar").innerHTML = ["S","M","T","W","T","F","S"].map(d => `<small>${d}</small>`).join("")
+        + "<span></span>".repeat(view.getDay());
+
+      const last = new Date(y, m + 1, 0).getDate();
+      let count = 0, soFar = 0;
+      for (let n = 1; n <= last; n++) {
+        const d = new Date(y, m, n);
+        const cell = document.createElement("button");
+        let mark = "";
+        if (d >= start && d <= today) {
+          soFar++;
+          if (isDone(d)) { mark = "✓"; cell.className = "done"; count++; }
+          else if (d < today) { mark = "✕"; cell.className = "missed"; }
+        }
+        if (+d === +selected) cell.classList.add("selected");
+        cell.innerHTML = `${n}<br>${mark}`;
+        cell.disabled = d > today;
+        cell.onclick = () => { selected = d; draw(); };
+        $("calendar").appendChild(cell);
+      }
+      $("summary").textContent = `${count} of ${soFar} days read this month`;
+      $("bar").max = soFar || 1;
+      $("bar").value = count;
+    }
+
+    $("done").onclick = () => {
+      localStorage.setItem(selected.toDateString(), $("response").value);
+      if (selected < start) start = selected;
+      draw();
+    };
+    $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
+    $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); };
+
+    draw();
+    function show(him) {
+    $("his").hidden = !him;
+    document.querySelectorAll(".card:not(#his)").forEach(c => c.hidden = him);
+    $("himTab").classList.toggle("active", him);
+    $("meTab").classList.toggle("active", !him);
+    }
+    $("meTab").onclick = () => show(false);
+    $("himTab").onclick = () => show(true);
+  </script>
+</body>
+</html>
