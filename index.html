@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Our Daily Reading</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
   <link rel="manifest" href="manifest.json">
   <style>
     :root { --bg:#f3fbea; --card:#fff; --text:#17301f; --accent:#8ee060; --soft:#e9f2e4; --miss:#f9ded2; }
@@ -28,6 +29,28 @@
     .grid .missed { background: var(--miss); }
     .grid .selected { outline: 2px solid var(--text); }
     [hidden] { display: none !important; }
+
+    /* Cuter and softer */
+    body { font-family: Nunito, ui-rounded, system-ui, sans-serif; padding: 20px 18px 40px; }
+    h2 { font-weight: 800; font-size: 1.4rem; }
+    .card { border-radius: 32px; box-shadow: 0 8px 24px #1730120f; }
+    button, input, textarea, a { border-radius: 999px; }
+    textarea { border-radius: 22px; padding: 16px; resize: none; }
+    button { font-weight: 700; transition: transform .15s; }
+    button:active, #link:active { transform: scale(.95); }
+    #link { border-radius: 32px; box-shadow: 0 10px 24px #17301f26; }
+    .tabs { background: var(--card); border-radius: 999px; padding: 6px; margin-top: 14px; }
+    .tabs button { margin: 0; background: none; }
+    .hero { display: flex; align-items: center; gap: 14px; }
+    .hero div { flex: 1; }
+    #streak { display: block; font-size: 1.6rem; font-weight: 800; }
+    progress { appearance: none; -webkit-appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: #ffffffa0; margin-top: 8px; }
+    progress::-webkit-progress-bar { background: #ffffffa0; }
+    progress::-webkit-progress-value { background: #2f6b3a; border-radius: 99px; }
+    progress::-moz-progress-bar { background: #2f6b3a; }
+    .grid { margin-top: 10px; }
+    .grid button { border-radius: 16px; transition: none; }
+    #colors button { width: 36px; height: 36px; padding: 0; margin: 0 6px; border: 3px solid var(--card); box-shadow: 0 2px 8px #0002; }
   </style>
 </head>
 <body>
@@ -41,9 +64,21 @@
 
   <main id="app" hidden>
     <div class="row"><h2>Our Daily Reading</h2><button id="theme" aria-label="Light or dark">◐</button></div>
-    <div class="card accent">
-      <b id="total"></b>
-      <progress id="bar"></progress>
+    <div class="card accent hero">
+      <svg width="76" height="88" viewBox="0 0 76 88" aria-hidden="true">
+        <path d="M38 62V30" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/>
+        <path d="M38 52C24 54 14 46 14 36c13-2 24 4 24 16Z" fill="#4c9a55"/>
+        <path id="leaf2" d="M38 42c14 2 24-6 24-16-13-2-24 4-24 16Z" fill="#5fb368"/>
+        <g id="flower"><circle cx="38" cy="18" r="6" fill="#ffd54a"/><g fill="#fff"><circle cx="38" cy="7" r="6"/><circle cx="49" cy="18" r="6"/><circle cx="38" cy="29" r="6"/><circle cx="27" cy="18" r="6"/></g></g>
+        <path d="M18 60h40l-5 24a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3Z" fill="#e89b72"/>
+        <rect x="15" y="57" width="46" height="9" rx="4" fill="#f3b08a"/>
+        <path d="M30 73q2 3 4 0m8 0q2 3 4 0M35 78q3 3 6 0" stroke="#5a2f1f" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <span id="streak"></span>
+        <b id="total"></b>
+        <progress id="bar"></progress>
+      </div>
     </div>
     <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
 
@@ -67,10 +102,10 @@
     <button id="logout" class="wide">Log out</button>
 
     <p id="colors">
-      <button data-c="#8ee060" aria-label="Green">🟢</button>
-      <button data-c="#8fd3ff" aria-label="Blue">🔵</button>
-      <button data-c="#ffb3d1" aria-label="Pink">🌸</button>
-      <button data-c="#ffd54a" aria-label="Yellow">🟡</button>
+      <button data-c="#8ee060" aria-label="Green" style="background:#8ee060"></button>
+      <button data-c="#8fd3ff" aria-label="Blue" style="background:#8fd3ff"></button>
+      <button data-c="#ffb3d1" aria-label="Pink" style="background:#ffb3d1"></button>
+      <button data-c="#ffd54a" aria-label="Yellow" style="background:#ffd54a"></button>
     </p>
   </main>
 
@@ -110,6 +145,15 @@
       $("total").textContent = `${count}/${days} days in ${y}`;
       $("bar").max = days;
       $("bar").value = count;
+
+      // Streak (today can still be unfinished)
+      let streak = 0;
+      const d = new Date(today);
+      if (!isDone(d)) d.setDate(d.getDate() - 1);
+      while (isDone(d)) { streak++; d.setDate(d.getDate() - 1); }
+      $("streak").textContent = `${streak} day streak`;
+      $("leaf2").style.display = streak >= 3 ? "" : "none";
+      $("flower").style.display = streak >= 7 ? "" : "none";
 
       // Selected day
       const long = selected.toLocaleDateString("en-US", { month: "long", day: "numeric" });
