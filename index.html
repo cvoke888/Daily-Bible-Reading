@@ -32,12 +32,13 @@
 <body>
   <div id="setup" class="card" hidden>
     <h2>Welcome!</h2>
-    <input id="myName" placeholder="Your name">
-    <input id="partnerName" placeholder="Your partner’s name">
-    <button id="save" class="wide accent">Start reading</button>
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="login" class="wide accent">Log in</button>
+    <p id="error"></p>
   </div>
 
-  <main id="app">
+  <main id="app" hidden>
     <div class="row"><h2>Our Daily Reading</h2><button id="theme" aria-label="Light or dark">◐</button></div>
     <div class="card accent">
       <b id="total"></b>
@@ -45,10 +46,7 @@
     </div>
     <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
 
-    <div id="them" class="card" hidden>
-      <p id="waiting"></p>
-      <button id="remind" class="wide accent"></button>
-    </div>
+    <button id="remind" class="wide accent" hidden></button>
 
     <div id="mine">
       <a id="link" target="_blank"></a>
@@ -64,6 +62,8 @@
       </div>
     </div>
 
+    <button id="logout" class="wide">Log out</button>
+
     <p id="colors">
       <button data-c="#8ee060" aria-label="Green">🟢</button>
       <button data-c="#8fd3ff" aria-label="Blue">🔵</button>
@@ -72,20 +72,34 @@
     </p>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const get = k => localStorage.getItem(k);
     const set = (k, v) => localStorage.setItem(k, v);
+    const db = supabase.createClient(
+      "https://zcoxvduwgjjwnanrbjbe.supabase.co",
+      "sb_publishable_nTuIJC1ZC0aur36z01ctJg_mrniwzQj"
+    );
+    let me, partner, who;          // emails
+    let names = {}, notes = {};    // notes[email][day]
+    let shown = "";                // which day is in the text box
+    const key = d => d.toLocaleDateString("en-CA"); // 2026-12-31
     const today = new Date(new Date().toDateString());
     let selected = today;
     let view = new Date(today.getFullYear(), today.getMonth(), 1);
-    const isDone = d => get(d.toDateString()) !== null;
+    const isDone = d => notes[who]?.[key(d)] !== undefined;
 
-    // Missed days only count from your first check-in
-    const saved = Object.keys(localStorage).map(k => new Date(k)).filter(d => !isNaN(d));
-    let start = new Date(Math.min(today, ...saved));
+    let start = today;
 
     function draw() {
+      // Missed days only count from the first check-in
+      start = today;
+      for (const day in notes[who] || {}) {
+        const d = new Date(day + "T00:00");
+        if (d < start) start = d;
+      }
+
       // Yearly progress
       const y = today.getFullYear();
       const days = new Date(y, 1, 29).getMonth() === 1 ? 366 : 365;
@@ -102,8 +116,17 @@
       $("link").textContent = isToday ? "📖 Open today’s reading" : `📖 Find the ${long} reading`;
       $("link").href = isToday ? "https://www.compasschurch.org/dbr/"
         : "https://www.google.com/search?q=" + encodeURIComponent(`Compass Bible Church daily reading ${long}`);
-      $("response").value = get(selected.toDateString()) || "";
-      $("status").textContent = isDone(selected) ? "Finished ✓" : "";
+      const mine = who === me;
+      const id = who + key(selected);
+      if (id !== shown) { $("response").value = notes[who]?.[key(selected)] || ""; shown = id; }
+      $("response").readOnly = !mine;
+      $("response").placeholder = mine ? "Write a response (optional)" : "No response";
+      $("done").hidden = !mine;
+      $("link").hidden = !mine;
+      $("remind").hidden = mine;
+      $("status").textContent = isDone(selected) ? "Finished ✓" : "Not finished yet";
+      $("meTab").classList.toggle("active", mine);
+      $("themTab").classList.toggle("active", !mine);
 
       // Calendar
       const vy = view.getFullYear(), m = view.getMonth();
@@ -123,21 +146,34 @@
       }
     }
 
-    function show(them) {
-      $("them").hidden = !them;
-      $("mine").hidden = them;
-      $("themTab").classList.toggle("active", them);
-      $("meTab").classList.toggle("active", !them);
-    }
-
-    function names() {
-      const me = get("myName"), them = get("partnerName");
-      $("setup").hidden = !!(me && them);
-      $("app").hidden = !(me && them);
-      $("meTab").textContent = me;
-      $("themTab").textContent = them;
-      $("waiting").textContent = `${them}’s progress will show here once we connect your accounts.`;
-      $("remind").textContent = `Remind ${them}`;
+    async function load() {
+      const { data: members, error } = await db.from("members").select();
+      const rows = [];
+      let failed = error;
+      for (let from = 0; !failed; from += 1000) {
+        const res = await db.from("checkins").select().order("day").order("email").range(from, from + 999);
+        if (res.error) { failed = res.error; break; }
+        rows.push(...res.data);
+        if (res.data.length < 1000) break;
+      }
+      const other = members?.find(m => m.email !== me);
+      if (failed || !other || members.length !== 2) {
+        $("setup").hidden = false;
+        $("app").hidden = true;
+        $("error").textContent = failed ? failed.message : "Check the two emails in your members table.";
+        return;
+      }
+      partner = other.email;
+      members.forEach(m => names[m.email] = m.name);
+      notes = {};
+      rows.forEach(r => (notes[r.email] ??= {})[r.day] = r.response);
+      who ??= me;
+      $("meTab").textContent = names[me];
+      $("themTab").textContent = names[partner];
+      $("remind").textContent = `Remind ${names[partner]}`;
+      $("setup").hidden = true;
+      $("app").hidden = false;
+      draw();
     }
 
     function setColor(c) {
@@ -145,13 +181,16 @@
       set("color", c);
     }
 
-    $("save").onclick = () => {
-      const me = $("myName").value.trim(), them = $("partnerName").value.trim();
-      if (!me || !them) return;
-      set("myName", me);
-      set("partnerName", them);
-      names();
+    $("login").onclick = async () => {
+      $("error").textContent = "";
+      const { data, error } = await db.auth.signInWithPassword({
+        email: $("email").value.trim(), password: $("password").value
+      });
+      if (error) { $("error").textContent = error.message; return; }
+      me = data.user.email;
+      load();
     };
+    $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
     $("remind").onclick = () => {
       const text = "Don’t forget today’s reading! 📖";
       if (navigator.share) navigator.share({ text }).catch(() => {});
@@ -161,22 +200,28 @@
       const dark = document.documentElement.classList.toggle("dark");
       set("theme", dark ? "dark" : "light");
     };
-    $("done").onclick = () => {
-      set(selected.toDateString(), $("response").value);
-      if (selected < start) start = selected;
+    $("done").onclick = async () => {
+      const day = key(selected), response = $("response").value;
+      $("status").textContent = "Saving…";
+      const { error } = await db.from("checkins").upsert({ email: me, day, response }, { onConflict: "email,day" });
+      if (error) { $("status").textContent = "Not saved: " + error.message; return; }
+      (notes[me] ??= {})[day] = response;
       draw();
     };
-    $("meTab").onclick = () => show(false);
-    $("themTab").onclick = () => show(true);
+    $("meTab").onclick = () => { who = me; draw(); };
+    $("themTab").onclick = () => { who = partner; shown = ""; load(); draw(); };
     $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
     $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); };
     document.querySelectorAll("#colors button").forEach(b => b.onclick = () => setColor(b.dataset.c));
 
     if (get("theme") === "dark") document.documentElement.classList.add("dark");
     if (get("color")) setColor(get("color"));
-    names();
-    show(false);
-    draw();
+    db.auth.getSession().then(({ data }) => {
+      if (data.session) { me = data.session.user.email; load(); }
+      else $("setup").hidden = false;
+    });
+    // Check for new activity when you come back to the app
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && me) load(); });
   </script>
 </body>
 </html>
