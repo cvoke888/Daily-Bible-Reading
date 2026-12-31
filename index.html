@@ -5,125 +5,178 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Our Daily Reading</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #fbf7f4; color: #3b2f33; max-width: 420px; margin: 0 auto; padding: 24px; text-align: center; }
-    h1, h2 { font-family: Georgia, serif; font-weight: normal; }
-    .card { background: white; border-radius: 20px; padding: 20px; margin-top: 16px; box-shadow: 0 4px 20px #0000000d; }
-    a, textarea, #done { box-sizing: border-box; display: block; width: 100%; padding: 14px; border-radius: 12px; font: inherit; margin-top: 10px; }
-    a { border: 1px solid #9c4f68; color: #9c4f68; text-decoration: none; }
-    textarea { border: 1px solid #e5dadd; height: 100px; }
-    button { font: inherit; border: none; background: none; color: inherit; cursor: pointer; }
-    #done { background: #9c4f68; color: white; }
-    progress { width: 100%; accent-color: #9c4f68; }
-    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-    .grid button { padding: 6px 0; border-radius: 8px; min-height: 48px; }
-    .grid .done { background: #e3f0e4; }
-    .grid .missed { background: #f8e1e1; }
-    .grid .selected { outline: 2px solid #9c4f68; }
-    .row { display: flex; justify-content: space-between; align-items: center; }
-    body { background: #f1f4e3; color: #2f4654; }
-    .card { background: #dedfcc; border: 1px solid #bfc2a8; }
-    a { background: #f1f4e3; border-color: #96846a; color: #5f5240; }
-    textarea { background: #fbfcf5; border-color: #bfc2a8; }
-    #done { background: #96846a; }
-    progress { accent-color: #2f4654; }
-    .grid .done { background: #2f4654; color: white; }
-    .grid .missed { background: #ead3c4; }
-    .grid .selected { outline-color: #96846a; }
-    .tabs { display: flex; gap: 8px; background: #c3cab8; padding: 6px; border-radius: 14px; }
-    .tabs button { flex: 1; padding: 10px; border-radius: 10px; }
-    .tabs .active { background: #2f4654; color: white; }
+    :root { --bg:#f3fbea; --card:#fff; --text:#17301f; --accent:#8ee060; --soft:#e9f2e4; --miss:#f9ded2; }
+    :root.dark { --bg:#161a18; --card:#232926; --text:#eef7ea; --soft:#323b35; --miss:#56392f; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); max-width: 420px; margin: 0 auto; padding: 20px; }
+    .card { background: var(--card); border-radius: 24px; padding: 18px; margin-top: 14px; }
+    button, input, textarea, a { font: inherit; color: inherit; border: 0; border-radius: 14px; padding: 12px; }
+    button { background: var(--soft); cursor: pointer; }
+    input, textarea, .wide { display: block; width: 100%; margin-top: 10px; }
+    input, textarea { background: var(--soft); }
+    textarea { height: 100px; }
+    #link { display: block; margin: 18px 0; padding: 30px; text-align: center; text-decoration: none; font-size: 1.3rem; font-weight: bold; }
+    #link, .accent, .tabs .active { background: var(--accent); color: #12260f; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tabs button { flex: 1; margin-top: 14px; }
+    progress { width: 100%; height: 14px; accent-color: #17301f; }
+    #colors { text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; text-align: center; }
+    .grid button { padding: 6px 0; min-height: 48px; background: none; }
+    .grid .done { background: var(--accent); color: #12260f; }
+    .grid .missed { background: var(--miss); }
+    .grid .selected { outline: 2px solid var(--text); }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <h1>Our Daily Reading</h1>
-<div class="tabs">
-  <button id="meTab" class="active">Me</button>
-  <button id="himTab">Him</button>
-</div>
-<div id="his" class="card" hidden>His progress and notes will show here once we connect your accounts.</div>
-
-<div class="card">
-  <h2 id="date"></h2>
-  <a id="link" target="_blank"></a>
-  <textarea id="response" placeholder="Write a response (optional)"></textarea>
-  <button id="done">Done</button>
-  <p id="status"></p>
-</div>
-
-  <div class="card">
-    <p id="summary"></p>
-    <progress id="bar"></progress>
-    <div class="row">
-      <button id="prev">‹</button><h2 id="month"></h2><button id="next">›</button>
-    </div>
-    <div class="grid" id="calendar"></div>
+  <div id="setup" class="card" hidden>
+    <h2>Welcome!</h2>
+    <input id="myName" placeholder="Your name">
+    <input id="partnerName" placeholder="Your partner’s name">
+    <button id="save" class="wide accent">Start reading</button>
   </div>
+
+  <main id="app">
+    <div class="row"><h2>Our Daily Reading</h2><button id="theme" aria-label="Light or dark">◐</button></div>
+    <div class="card accent">
+      <b id="total"></b>
+      <progress id="bar"></progress>
+    </div>
+    <div class="row tabs"><button id="meTab"></button><button id="themTab"></button></div>
+
+    <div id="them" class="card" hidden>
+      <p id="waiting"></p>
+      <button id="remind" class="wide accent"></button>
+    </div>
+
+    <div id="mine">
+      <a id="link" target="_blank"></a>
+      <div class="card">
+        <h3 id="date"></h3>
+        <textarea id="response" placeholder="Write a response (optional)"></textarea>
+        <button id="done" class="wide accent">Done</button>
+        <p id="status"></p>
+      </div>
+      <div class="card">
+        <div class="row"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div>
+        <div class="grid" id="calendar"></div>
+      </div>
+    </div>
+
+    <p id="colors">
+      <button data-c="#8ee060" aria-label="Green">🟢</button>
+      <button data-c="#8fd3ff" aria-label="Blue">🔵</button>
+      <button data-c="#ffb3d1" aria-label="Pink">🌸</button>
+      <button data-c="#ffd54a" aria-label="Yellow">🟡</button>
+    </p>
+  </main>
 
   <script>
     const $ = id => document.getElementById(id);
+    const get = k => localStorage.getItem(k);
+    const set = (k, v) => localStorage.setItem(k, v);
     const today = new Date(new Date().toDateString());
     let selected = today;
     let view = new Date(today.getFullYear(), today.getMonth(), 1);
-    const isDone = d => localStorage.getItem(d.toDateString()) !== null;
+    const isDone = d => get(d.toDateString()) !== null;
 
     // Missed days only count from your first check-in
     const saved = Object.keys(localStorage).map(k => new Date(k)).filter(d => !isNaN(d));
     let start = new Date(Math.min(today, ...saved));
 
     function draw() {
+      // Yearly progress
+      const y = today.getFullYear();
+      const days = new Date(y, 1, 29).getMonth() === 1 ? 366 : 365;
+      let count = 0;
+      for (let n = 1; n <= days; n++) if (isDone(new Date(y, 0, n))) count++;
+      $("total").textContent = `${count}/${days} days in ${y}`;
+      $("bar").max = days;
+      $("bar").value = count;
+
+      // Selected day
       const long = selected.toLocaleDateString("en-US", { month: "long", day: "numeric" });
       const isToday = +selected === +today;
       $("date").textContent = long;
-      $("link").textContent = isToday ? "Open today's reading" : "Find this day's reading";
+      $("link").textContent = isToday ? "📖 Open today’s reading" : `📖 Find the ${long} reading`;
       $("link").href = isToday ? "https://www.compasschurch.org/dbr/"
         : "https://www.google.com/search?q=" + encodeURIComponent(`Compass Bible Church daily reading ${long}`);
-      $("response").value = localStorage.getItem(selected.toDateString()) || "";
+      $("response").value = get(selected.toDateString()) || "";
       $("status").textContent = isDone(selected) ? "Finished ✓" : "";
 
-      const y = view.getFullYear(), m = view.getMonth();
+      // Calendar
+      const vy = view.getFullYear(), m = view.getMonth();
       $("month").textContent = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      $("calendar").innerHTML = ["S","M","T","W","T","F","S"].map(d => `<small>${d}</small>`).join("")
-        + "<span></span>".repeat(view.getDay());
-
-      const last = new Date(y, m + 1, 0).getDate();
-      let count = 0, soFar = 0;
-      for (let n = 1; n <= last; n++) {
-        const d = new Date(y, m, n);
+      $("calendar").innerHTML = [..."SMTWTFS"].map(d => `<small>${d}</small>`).join("") + "<span></span>".repeat(view.getDay());
+      for (let n = 1; n <= new Date(vy, m + 1, 0).getDate(); n++) {
+        const d = new Date(vy, m, n);
         const cell = document.createElement("button");
         let mark = "";
-        if (d >= start && d <= today) {
-          soFar++;
-          if (isDone(d)) { mark = "✓"; cell.className = "done"; count++; }
-          else if (d < today) { mark = "✕"; cell.className = "missed"; }
-        }
+        if (isDone(d)) { mark = "✓"; cell.className = "done"; }
+        else if (d >= start && d < today) { mark = "✕"; cell.className = "missed"; }
         if (+d === +selected) cell.classList.add("selected");
         cell.innerHTML = `${n}<br>${mark}`;
         cell.disabled = d > today;
         cell.onclick = () => { selected = d; draw(); };
         $("calendar").appendChild(cell);
       }
-      $("summary").textContent = `${count} of ${soFar} days read this month`;
-      $("bar").max = soFar || 1;
-      $("bar").value = count;
     }
 
+    function show(them) {
+      $("them").hidden = !them;
+      $("mine").hidden = them;
+      $("themTab").classList.toggle("active", them);
+      $("meTab").classList.toggle("active", !them);
+    }
+
+    function names() {
+      const me = get("myName"), them = get("partnerName");
+      $("setup").hidden = !!(me && them);
+      $("app").hidden = !(me && them);
+      $("meTab").textContent = me;
+      $("themTab").textContent = them;
+      $("waiting").textContent = `${them}’s progress will show here once we connect your accounts.`;
+      $("remind").textContent = `Remind ${them}`;
+    }
+
+    function setColor(c) {
+      document.documentElement.style.setProperty("--accent", c);
+      set("color", c);
+    }
+
+    $("save").onclick = () => {
+      const me = $("myName").value.trim(), them = $("partnerName").value.trim();
+      if (!me || !them) return;
+      set("myName", me);
+      set("partnerName", them);
+      names();
+    };
+    $("remind").onclick = () => {
+      const text = "Don’t forget today’s reading! 📖";
+      if (navigator.share) navigator.share({ text }).catch(() => {});
+      else location.href = "sms:?&body=" + encodeURIComponent(text);
+    };
+    $("theme").onclick = () => {
+      const dark = document.documentElement.classList.toggle("dark");
+      set("theme", dark ? "dark" : "light");
+    };
     $("done").onclick = () => {
-      localStorage.setItem(selected.toDateString(), $("response").value);
+      set(selected.toDateString(), $("response").value);
       if (selected < start) start = selected;
       draw();
     };
+    $("meTab").onclick = () => show(false);
+    $("themTab").onclick = () => show(true);
     $("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); };
     $("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); };
+    document.querySelectorAll("#colors button").forEach(b => b.onclick = () => setColor(b.dataset.c));
 
+    if (get("theme") === "dark") document.documentElement.classList.add("dark");
+    if (get("color")) setColor(get("color"));
+    names();
+    show(false);
     draw();
-    function show(him) {
-    $("his").hidden = !him;
-    document.querySelectorAll(".card:not(#his)").forEach(c => c.hidden = him);
-    $("himTab").classList.toggle("active", him);
-    $("meTab").classList.toggle("active", !him);
-    }
-    $("meTab").onclick = () => show(false);
-    $("himTab").onclick = () => show(true);
   </script>
 </body>
 </html>
