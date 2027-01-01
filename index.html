@@ -2,7 +2,10 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#d9efd0">
   <title>Our Daily Reading</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="apple-touch-icon" href="icon.png">
@@ -116,6 +119,30 @@
     #themes button { display: flex; align-items: center; gap: 8px; padding: 10px; font-size: .8rem; border: 1px solid var(--border); }
     #themes i { flex: none; width: 24px; height: 24px; border-radius: 50%; }
     #themes button.active { box-shadow: 0 0 0 2px var(--accent); font-weight: 700; }
+
+    /* Color all the way to the screen edges */
+    html { background-color: var(--bg); min-height: 100%; }
+    body { background: none; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; opacity: 1; pointer-events: none; background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--secondary) 30%, var(--bg)) 50%, var(--bg)); }
+    :root.dark body::before { opacity: 1; background: var(--bg); }
+
+    /* Edge-to-edge gradient background */
+    html { background: var(--bg); min-height: 100%; }
+    body { background: none; }
+    body::before, :root.dark body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; opacity: 1; background:
+      linear-gradient(180deg, color-mix(in srgb, var(--accent) 45%, var(--bg)), transparent 22%),
+      radial-gradient(ellipse at 0% 25%, color-mix(in srgb, var(--primary) 85%, transparent), transparent 55%),
+      radial-gradient(ellipse at 100% 45%, color-mix(in srgb, var(--secondary) 90%, transparent), transparent 55%),
+      radial-gradient(ellipse at 20% 85%, color-mix(in srgb, var(--secondary) 70%, transparent), transparent 55%),
+      radial-gradient(circle at 75% 12%, #ffffffb0, transparent 30%),
+      var(--bg); }
+    :root.dark body::before { background:
+      linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, var(--bg)), transparent 22%),
+      radial-gradient(ellipse at 0% 25%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 55%),
+      radial-gradient(ellipse at 100% 45%, color-mix(in srgb, var(--secondary) 28%, transparent), transparent 55%),
+      radial-gradient(ellipse at 20% 85%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 55%),
+      var(--bg); }
+    #settings { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, var(--bg)), var(--bg) 25%, color-mix(in srgb, var(--secondary) 35%, var(--bg))); }
   </style>
 </head>
 <body>
@@ -571,6 +598,16 @@
     setInterval(() => {
       if (!document.hidden && new Date().toDateString() !== today.toDateString()) location.reload();
     }, 60000);
+    // Keep the phone’s top bar the same color as the page
+    function paintBar() {
+      const c = document.createElement("canvas").getContext("2d");
+      c.fillStyle = getComputedStyle(document.documentElement).backgroundColor;
+      c.fillRect(0, 0, 1, 1);
+      const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+      document.querySelector('meta[name="theme-color"]').content = `rgb(${r}, ${g}, ${b})`;
+    }
+    new MutationObserver(paintBar).observe(document.documentElement, { attributes: true });
+    paintBar();
   </script>
 </body>
 </html>
